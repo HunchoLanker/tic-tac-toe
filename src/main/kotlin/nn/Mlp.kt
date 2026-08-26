@@ -15,7 +15,15 @@ class MLP(numInputs: Int, layerSizes: List<Int>) {
 
     init {
         val sizes = listOf(numInputs) + layerSizes
-        layers = sizes.zipWithNext { inSize, outSize -> Layer(inSize, outSize) }
+        val sizePairs = sizes.zipWithNext()
+        layers = sizePairs.mapIndexed { index, (inSize, outSize) ->
+            // Every layer squashes through tanh except the last: its targets
+            // (minimax scores near -1/0/1) sit at tanh's saturated extremes,
+            // where the gradient needed to close the final distance vanishes.
+            // A linear output has no such ceiling.
+            val activation = if (index == sizePairs.lastIndex) Activation.LINEAR else Activation.TANH
+            Layer(inSize, outSize, activation)
+        }
     }
 
     fun forward(inputs: List<Value>): List<Value> {
